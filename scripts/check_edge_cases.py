@@ -111,6 +111,30 @@ async def main() -> None:
         else:
             checks["same buyer/key with different event is rejected"] = False
 
+        # The buyer is part of the uniqueness scope: separate buyers may use
+        # the same opaque key and still receive separate tickets.
+        two_buyer_event = await create_event(pool, tickets=2)
+        event_ids.append(two_buyer_event)
+        shared_key = f"shared-{uuid.uuid4().hex}"
+        buyer_a, buyer_b = await asyncio.gather(
+            purchase(pool, two_buyer_event, "buyer-a", shared_key),
+            purchase(pool, two_buyer_event, "buyer-b", shared_key),
+        )
+        checks["same key from different buyers creates separate orders"] = (
+            buyer_a.status == buyer_b.status == "CONFIRMED"
+            and buyer_a.order_id != buyer_b.order_id
+            and buyer_a.ticket_id != buyer_b.ticket_id
+        )
+
+        # A nonexistent event must fail without creating a request or order.
+        missing_event = f"missing-{uuid.uuid4().hex}"
+        try:
+            await purchase(pool, missing_event, "missing-buyer", f"missing-{uuid.uuid4().hex}")
+        except ValueError as error:
+            checks["unknown event is rejected"] = "does not exist" in str(error)
+        else:
+            checks["unknown event is rejected"] = False
+
         # Sold-out outcomes are stable on replay, even if inventory is later
         # replenished by an operator.
         sold_out_event = await create_event(pool)
