@@ -80,6 +80,14 @@ async def purchase(
             if attempt >= max_retries:
                 raise
             await asyncio.sleep(random.uniform(0.01, 0.04) * (2**attempt))
+        except asyncpg.ForeignKeyViolationError as error:
+            async with pool.acquire() as connection:
+                exists = await connection.fetchval(
+                    "SELECT EXISTS (SELECT 1 FROM events WHERE id = $1)", event_id
+                )
+            if not exists:
+                raise ValueError(f"event does not exist: {event_id}") from error
+            raise
     raise AssertionError("unreachable")
 
 

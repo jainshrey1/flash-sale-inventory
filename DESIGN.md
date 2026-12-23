@@ -156,6 +156,8 @@ Run each benchmark against a fresh event with 10,000 tickets and warm API client
 
 The command-line database benchmark on the available Docker Desktop environment confirmed 10,000 distinct orders with no oversell in 10.31 seconds (970 confirmed orders/second, p50 5.26 seconds, p95 9.58 seconds). It did **not** meet the three-second target. This is a baseline for this environment, not a capacity claim; the API layer, production machine, and hardware tuning still need separate measurement.
 
+The implementation scripts also passed a 1,000-buyer race for one ticket (one confirmed, 999 sold out, zero errors) and five edge checks: concurrent same-key replay, different-event key conflict, stable sold-out replay, rollback recovery, and closed-sale rollback. These checks validate database transaction behavior, not API/authentication, worker delivery, or production failover behavior.
+
 ## Observability
 
 Track purchase outcomes (`CONFIRMED`, `SOLD_OUT`, replay, conflict, retry, `503`), request latency, DB pool acquisition time, transaction duration, ticket-claim duration, active connections, lock waits, query plan, outbox depth/oldest age, worker retries, and reconciliation counts. Alert on any duplicate ticket assignment, order/ticket mismatch, sustained pool saturation, increasing outbox age, database failover, or inventory reconciliation difference.
@@ -171,7 +173,7 @@ Track purchase outcomes (`CONFIRMED`, `SOLD_OUT`, replay, conflict, retry, `503`
 
 ## Implementation artifacts
 
-The repository includes the database schema and seed, plus command-line purchase and verification scripts. The implementation runs the allocation transaction directly against PostgreSQL; there is no HTTP server or purchase UI in this submission. `scripts/purchase.py` implements one idempotent purchase, `scripts/verify_race.py` checks one-ticket contention, and `scripts/run_sale.py` measures a full 10,000-ticket database run.
+The repository includes the database schema and seed, plus command-line purchase and verification scripts. The implementation runs the allocation transaction directly against PostgreSQL; there is no HTTP server or purchase UI in this submission. `scripts/purchase.py` implements one idempotent purchase, `scripts/verify_race.py` checks one-ticket contention, `scripts/check_edge_cases.py` exercises retry and conflict cases, and `scripts/run_sale.py` measures a full 10,000-ticket database run.
 
 ## Security and scope
 

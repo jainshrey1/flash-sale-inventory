@@ -45,6 +45,12 @@ python -m scripts.verify_race --buyers 1000
 
 This creates a temporary event with one ticket, races the requested number of buyers, verifies exactly one order and sold ticket, prints a JSON report, and deletes the temporary event data.
 
+Check idempotency races, key conflicts, sold-out replay, rolled-back ticket locks, and closed-sale handling:
+
+```powershell
+python -m scripts.check_edge_cases
+```
+
 ## Measure the 10,000-ticket target
 
 Run this only against a fresh `concert-2026` event with exactly 10,000 available tickets:
