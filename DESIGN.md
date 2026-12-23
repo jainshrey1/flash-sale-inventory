@@ -156,7 +156,7 @@ Run each benchmark against a fresh event with 10,000 tickets and warm API client
 
 The command-line database benchmark on the available Docker Desktop environment confirmed 10,000 distinct orders with no oversell in 10.31 seconds (970 confirmed orders/second, p50 5.26 seconds, p95 9.58 seconds). It did **not** meet the three-second target. This is a baseline for this environment, not a capacity claim; the API layer, production machine, and hardware tuning still need separate measurement.
 
-The implementation scripts also passed a 1,000-buyer race for one ticket (one confirmed, 999 sold out, zero errors) and five edge checks: concurrent same-key replay, different-event key conflict, stable sold-out replay, rollback recovery, and closed-sale rollback. These checks validate database transaction behavior, not API/authentication, worker delivery, or production failover behavior.
+The implementation scripts also passed a 1,000-buyer race for one ticket (one confirmed, 999 sold out, zero errors) and seven edge checks: concurrent same-key replay, different-event key conflict, same key from different buyers, unknown event, stable sold-out replay, rollback recovery, and closed-sale rollback. These checks validate database transaction behavior, not API/authentication, worker delivery, or production failover behavior.
 
 ## Observability
 
