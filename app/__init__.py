@@ -1,0 +1,1 @@
+"""Flash-sale inventory API."""

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Concert ticket sale</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #15212b; background: #f4f6f8; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; }
+    main { width: min(92vw, 520px); box-sizing: border-box; background: white; border: 1px solid #dbe1e6; border-radius: 16px; padding: 32px; box-shadow: 0 12px 40px #15212b12; }
+    h1 { margin: 0 0 8px; font-size: 1.8rem; }
+    p { color: #566574; }
+    button { width: 100%; border: 0; border-radius: 10px; padding: 14px 18px; color: white; background: #155eef; font: inherit; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: wait; }
+    #result { min-height: 48px; margin-top: 18px; padding: 12px; border-radius: 8px; background: #f4f6f8; overflow-wrap: anywhere; }
+    #availability { color: #15212b; font-weight: 600; }
+    small { display: block; margin-top: 18px; color: #657381; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Concert ticket sale</h1>
+  <p>One general admission ticket per purchase. The request key is kept for safe retries.</p>
+  <p id="availability">Checking availability…</p>
+  <button id="buy">Buy one ticket</button>
+  <div id="result" role="status" aria-live="polite">Ready.</div>
+  <small>Demo buyer identity is stored in this browser. This page is for local testing and has no sign-in.</small>
+</main>
+<script>
+  const eventId = "concert-2026";
+  const buyerId = localStorage.getItem("flashBuyerId") || crypto.randomUUID();
+  localStorage.setItem("flashBuyerId", buyerId);
+  const getKey = () => {
+    let key = sessionStorage.getItem("flashPurchaseKey");
+    if (!key) {
+      key = crypto.randomUUID();
+      sessionStorage.setItem("flashPurchaseKey", key);
+    }
+    return key;
+  };
+  const result = document.querySelector("#result");
+  const button = document.querySelector("#buy");
+
+  async function refreshAvailability() {
+    try {
+      const response = await fetch(`/events/${eventId}/availability`);
+      const data = await response.json();
+      document.querySelector("#availability").textContent = `${data.available} tickets available`;
+    } catch {
+      document.querySelector("#availability").textContent = "Availability is temporarily unavailable";
+    }
+  }
+
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    result.textContent = "Submitting purchase…";
+    try {
+      const response = await fetch(`/events/${eventId}/purchases`, {
+        method: "POST",
+        headers: { "X-Buyer-ID": buyerId, "Idempotency-Key": getKey() }
+      });
+      const data = await response.json();
+      if (response.ok) {
+        result.textContent = `Confirmed. Order ${data.order_id}; ticket ${data.ticket_id}.`;
+        sessionStorage.removeItem("flashPurchaseKey");
+      } else if (response.status === 409 && data.error === "sold_out") {
+        result.textContent = "Sold out. No ticket was assigned.";
+      } else {
+        result.textContent = `Purchase could not be confirmed: ${data.error || response.status}. Retry with the same request key.`;
+      }
+    } catch {
+      result.textContent = "Connection interrupted. You can retry safely with the same request key.";
+    } finally {
+      button.disabled = false;
+      await refreshAvailability();
+    }
+  });
+
+  refreshAvailability();
+</script>
+</body>
+</html>
