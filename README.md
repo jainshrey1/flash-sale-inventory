@@ -3,6 +3,7 @@
 This repository contains the design and a direct PostgreSQL implementation for challenge 2. It has no web application. The purchase script claims one ticket per transaction with `FOR UPDATE SKIP LOCKED`, records idempotency, order, and outbox rows together, and prints the committed result.
 
 Read [DESIGN.md](DESIGN.md) for the system design.
+The earlier planning discussion is archived in [chat-history.html](chat-history.html).
 
 ## Start PostgreSQL
 
